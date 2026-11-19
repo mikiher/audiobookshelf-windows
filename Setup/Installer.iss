@@ -45,10 +45,21 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+; The executable embeds the Vue client. When a build also produced
+; dist\win\client-react, install it beside the executable. The server uses
+; that directory only when REACT_CLIENT_PATH points at it.
+#ifexist "..\..\audiobookshelf\dist\win\client-react\package.json"
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\client-react"
+#endif
+
 [Files]
 Source: "{#MyAppBinDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#MyAppBinDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ServerBinDir}\{#ServerExeName}"; DestDir: "{app}"; Flags: ignoreversion
+#ifexist "..\..\audiobookshelf\dist\win\client-react\package.json"
+Source: "{#ServerBinDir}\client-react\*"; DestDir: "{app}\client-react"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
