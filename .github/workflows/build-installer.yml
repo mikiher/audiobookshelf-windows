@@ -74,6 +74,14 @@ jobs:
         with:
           path: ./audiobookshelf-windows
 
+      - name: Smoke test the server executable
+        working-directory: ./audiobookshelf-windows
+        shell: powershell
+        run: |
+          powershell -NoProfile -File .\scripts\smoke-test-server.ps1 `
+            -Exe ..\audiobookshelf\dist\win\audiobookshelf.exe `
+            -ReactClient ..\audiobookshelf\dist\win\client-react
+
       - name: Build solution
         run: dotnet build -c Release
         working-directory: ./audiobookshelf-windows
