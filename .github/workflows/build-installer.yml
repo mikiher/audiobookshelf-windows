@@ -1,5 +1,9 @@
 name: Build Windows installer on Release of audiobookshelf
 
+# variable AUDIOBOOKSHELF_REPOSITORY — owner/repo of the server to build.
+#   Default advplyr/audiobookshelf. Set this when the server moves to the
+#   audiobookshelf organization. A manual run can override it with abs_repository.
+
 on:
   repository_dispatch:
     types: [build-windows]
@@ -11,10 +15,15 @@ on:
       abs_ref:
         description: 'Audiobookshelf ref to use'
         required: false
+      abs_repository:
+        description: 'Audiobookshelf repository (owner/repo). Overrides AUDIOBOOKSHELF_REPOSITORY for this run.'
+        required: false
 
 jobs:
   build-windows:
     runs-on: windows-latest
+    env:
+      AUDIOBOOKSHELF_REPOSITORY: ${{ inputs.abs_repository || vars.AUDIOBOOKSHELF_REPOSITORY || 'advplyr/audiobookshelf' }}
 
     steps:
       # 0. Setup steps
@@ -48,16 +57,20 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const { data } = await github.rest.repos.getLatestRelease({
-              owner: 'advplyr',
-              repo: 'audiobookshelf',
-            })
+            const repository = process.env.AUDIOBOOKSHELF_REPOSITORY
+            const parts = repository.split('/')
+            if (parts.length !== 2 || !parts[0] || !parts[1]) {
+              core.setFailed('AUDIOBOOKSHELF_REPOSITORY must be owner/repo. Got: ' + repository)
+              return
+            }
+            const [owner, repo] = parts
+            const { data } = await github.rest.repos.getLatestRelease({ owner, repo })
             console.log('Audiobookshelf latest release tag: ' + data.tag_name)
             return data.tag_name
           result-encoding: string
       - uses: actions/checkout@v3
         with:
-          repository: advplyr/audiobookshelf
+          repository: ${{ env.AUDIOBOOKSHELF_REPOSITORY }}
           ref: ${{ github.event_name == 'repository_dispatch' && steps.get_latest_release.outputs.result || inputs.abs_ref }}
           path: ./audiobookshelf
 
@@ -101,7 +114,7 @@ jobs:
           tag_name: ${{ github.event_name == 'repository_dispatch' && steps.get_latest_release.outputs.result || inputs.tag }}
           release_name: ${{ github.event_name == 'repository_dispatch' && steps.get_latest_release.outputs.result || inputs.tag }}
           body: |
-            - Server release [${{ github.event_name == 'repository_dispatch' && steps.get_latest_release.outputs.result || inputs.tag }}](https://github.com/advplyr/audiobookshelf/releases/tag/${{ github.event_name == 'repository_dispatch' && steps.get_latest_release.outputs.result || inputs.tag }})
+            - Server release [${{ github.event_name == 'repository_dispatch' && steps.get_latest_release.outputs.result || inputs.tag }}](https://github.com/${{ env.AUDIOBOOKSHELF_REPOSITORY }}/releases/tag/${{ github.event_name == 'repository_dispatch' && steps.get_latest_release.outputs.result || inputs.tag }})
 
             No changes on the Windows side.
           draft: ${{ github.event_name == 'workflow_dispatch' }}

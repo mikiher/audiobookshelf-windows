@@ -1,21 +1,30 @@
 name: Get Latest Audiobookshelf Release
 
+# variable AUDIOBOOKSHELF_REPOSITORY — owner/repo of the server.
+#   Default advplyr/audiobookshelf.
+
 on:
   workflow_dispatch:
 
 jobs:
   get-latest-release:
     runs-on: ubuntu-latest
+    env:
+      AUDIOBOOKSHELF_REPOSITORY: ${{ vars.AUDIOBOOKSHELF_REPOSITORY || 'advplyr/audiobookshelf' }}
     steps:
       - name: Get Latest Release
         id: get_latest_release
         uses: actions/github-script@v7
         with:
           script: |
-            const { data } = await github.rest.repos.getLatestRelease({
-              owner: 'advplyr',
-              repo: 'audiobookshelf',
-            })
+            const repository = process.env.AUDIOBOOKSHELF_REPOSITORY
+            const parts = repository.split('/')
+            if (parts.length !== 2 || !parts[0] || !parts[1]) {
+              core.setFailed('AUDIOBOOKSHELF_REPOSITORY must be owner/repo. Got: ' + repository)
+              return
+            }
+            const [owner, repo] = parts
+            const { data } = await github.rest.repos.getLatestRelease({ owner, repo })
             console.log(data.tag_name)
             return data.tag_name
           result-encoding: string
