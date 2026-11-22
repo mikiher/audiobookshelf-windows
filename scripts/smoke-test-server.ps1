@@ -95,7 +95,13 @@ function Start-ClientCase {
   Write-Host ">>> $Label"
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $Exe
-  $psi.WorkingDirectory = $work
+  # Next resolves files from the process working directory. The temp folder is
+  # only for this run's config and metadata, which are passed as absolute paths.
+  if ($ReactClientPath) {
+    $psi.WorkingDirectory = $ReactClientPath
+  } else {
+    $psi.WorkingDirectory = Split-Path -Parent $Exe
+  }
   $psi.UseShellExecute = $false
   $psi.RedirectStandardOutput = $true
   $psi.RedirectStandardError = $true
