@@ -54,6 +54,7 @@ jobs:
       # 1. Build the audiobookshelf executable
       - name: Get Latest Audiobookshelf Release Tag
         id: get_latest_release
+        if: github.event_name == 'repository_dispatch'
         uses: actions/github-script@v7
         with:
           script: |
