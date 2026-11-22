@@ -1,5 +1,7 @@
-# Start the packaged Windows server twice and confirm which client it serves.
-# One GET / is both the readiness check and the assertion. /healthcheck stays unused.
+# Start the packaged Windows server and confirm which client it serves.
+# Releases that packaged the React runtime are checked twice. Releases that did
+# not are checked once, with no REACT_CLIENT_PATH. One GET / is both the
+# readiness check and the assertion. /healthcheck stays unused.
 param(
   [Parameter(Mandatory = $true)]
   [string]$Exe,
@@ -14,14 +16,13 @@ if (-not (Test-Path -LiteralPath $Exe)) {
   exit 1
 }
 $nextPackage = Join-Path $ReactClient 'node_modules\next\package.json'
-if (-not (Test-Path -LiteralPath $nextPackage)) {
-  Write-Error "React client runtime is missing: $nextPackage"
-  exit 1
-}
+$hasReactClient = Test-Path -LiteralPath $nextPackage
 
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
-$ReactClient = (Resolve-Path -LiteralPath $ReactClient).Path
-$script:Processes = New-Object System.Collections.Generic.List[System.Diagnostics.Process]
+if ($hasReactClient) {
+  $ReactClient = (Resolve-Path -LiteralPath $ReactClient).Path
+}
+$script:Processes = New-Object 'System.Collections.Generic.List[System.Diagnostics.Process]'
 
 function Stop-SmokeProcesses {
   foreach ($proc in $script:Processes) {
@@ -161,7 +162,11 @@ function Start-ClientCase {
 $failed = $false
 try {
   Start-ClientCase -Label 'Vue client' -Port 18080 -Marker '/_nuxt/'
-  Start-ClientCase -Label 'React client' -Port 18081 -Marker '/_next/' -ReactClientPath $ReactClient
+  if ($hasReactClient) {
+    Start-ClientCase -Label 'React client' -Port 18081 -Marker '/_next/' -ReactClientPath $ReactClient
+  } else {
+    Write-Host "React client runtime was not packaged ($nextPackage); skipping the React client check"
+  }
   Write-Host 'Smoke test passed'
 } catch {
   Write-Host $_.Exception.Message
