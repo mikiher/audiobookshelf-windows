@@ -1,7 +1,9 @@
 # Start the packaged Windows server and confirm which client it serves.
 # Releases that packaged the React runtime are checked twice. Releases that did
-# not are checked once, with no REACT_CLIENT_PATH. One GET / is both the
-# readiness check and the assertion. /healthcheck stays unused.
+# not are checked once, with CLIENT=vue. Both runs that have the runtime set
+# REACT_CLIENT_PATH. CLIENT selects the client, so the Vue run stays on Vue
+# when that is no longer the server default. One GET / is both the readiness
+# check and the assertion. /healthcheck stays unused.
 param(
   [Parameter(Mandatory = $true)]
   [string]$Exe,
@@ -84,7 +86,9 @@ function Start-ClientCase {
     [string]$Label,
     [int]$Port,
     [string]$Marker,
-    [string]$ReactClientPath
+    [Parameter(Mandatory = $true)]
+    [ValidateSet('vue', 'react')]
+    [string]$Client
   )
 
   $work = Join-Path ([System.IO.Path]::GetTempPath()) ("abs-smoke-" + [guid]::NewGuid().ToString('n'))
@@ -95,13 +99,9 @@ function Start-ClientCase {
   Write-Host ">>> $Label"
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $Exe
-  # Next resolves files from the process working directory. The temp folder is
-  # only for this run's config and metadata, which are passed as absolute paths.
-  if ($ReactClientPath) {
-    $psi.WorkingDirectory = $ReactClientPath
-  } else {
-    $psi.WorkingDirectory = Split-Path -Parent $Exe
-  }
+  # Config and metadata are absolute. REACT_CLIENT_PATH is the packaged runtime.
+  # CLIENT selects which client is served.
+  $psi.WorkingDirectory = Split-Path -Parent $Exe
   $psi.UseShellExecute = $false
   $psi.RedirectStandardOutput = $true
   $psi.RedirectStandardError = $true
@@ -109,11 +109,12 @@ function Start-ClientCase {
   $psi.EnvironmentVariables['PORT'] = "$Port"
   $psi.EnvironmentVariables['CONFIG_PATH'] = $config
   $psi.EnvironmentVariables['METADATA_PATH'] = $metadata
-  if ($ReactClientPath) {
-    $psi.EnvironmentVariables['REACT_CLIENT_PATH'] = $ReactClientPath
+  if ($hasReactClient) {
+    $psi.EnvironmentVariables['REACT_CLIENT_PATH'] = $ReactClient
   } elseif ($psi.EnvironmentVariables.ContainsKey('REACT_CLIENT_PATH')) {
     $psi.EnvironmentVariables.Remove('REACT_CLIENT_PATH')
   }
+  $psi.EnvironmentVariables['CLIENT'] = $Client
 
   $proc = New-Object System.Diagnostics.Process
   $proc.StartInfo = $psi
@@ -167,9 +168,9 @@ function Start-ClientCase {
 
 $failed = $false
 try {
-  Start-ClientCase -Label 'Vue client' -Port 18080 -Marker '/_nuxt/'
+  Start-ClientCase -Label 'Vue client' -Port 18080 -Marker '/_nuxt/' -Client vue
   if ($hasReactClient) {
-    Start-ClientCase -Label 'React client' -Port 18081 -Marker '/_next/' -ReactClientPath $ReactClient
+    Start-ClientCase -Label 'React client' -Port 18081 -Marker '/_next/' -Client react
   } else {
     Write-Host "React client runtime was not packaged ($nextPackage); skipping the React client check"
   }
