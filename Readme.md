@@ -53,7 +53,7 @@ The installer was developed using [Inno Setup](https://jrsoftware.org/isinfo.php
 - Open the terminal (Ctrl+Shift+`)
 - Run `npm ci` to install the dependencies
 - Run `npm i @yao-pkg/pkg -g` to install the yao-pkg (Node.js to executable) package. Yao-pkg is a fork of the original pkg package, which is no longer maintained.
-- Run `npm run build-win-no-compress` to build the audiobookshelf server executable (it will be placed in the `dist\win` folder). The executable still embeds the Vue client. The command also downloads the pinned React client runtime into `dist\win\client-react`, which the server uses only when `REACT_CLIENT_PATH` points at it.
+- Run `npm run build-win-no-compress` to build the audiobookshelf server executable (it will be placed in the `dist\win` folder). The executable still embeds the Vue client. The command also downloads the pinned React client runtime into `dist\win\client-react`. The tray points `REACT_CLIENT_PATH` at that directory. The server serves it when `CLIENT` environment variable is set to `react`.
 
 ### 2. Building the Audiobookshelf tray app
 
@@ -84,7 +84,7 @@ The tray app can be built using either Visual Studio 2022 or Visual Studio Code.
 
 You can run or debug the tray app directly from Visual Studio 2022 or Visual Studio Code.
 
-- Copy the audiobookshelf server executable to the `bin\x64\Release\net461` or `bin\x64\Debug\net461` folder, depending on the build configuration. It serves the embedded Vue client unless `REACT_CLIENT_PATH` is set.
+- Copy the audiobookshelf server executable, and `client-react` from `dist\win` when that build produced it, into the `bin\x64\Release\net461` or `bin\x64\Debug\net461` folder, depending on the build configuration. The tray points `REACT_CLIENT_PATH` at `client-react` beside the executable and leaves `CLIENT` unset, so the server's default client is used. A `CLIENT` line in Settings selects the client. A `REACT_CLIENT_PATH` line in Settings overrides that directory.
 - The app tries to read the `AppVersion` and `DataDir` values from the registry key `HKEY_CURRENT_USER\SOFTWARE\Audiobookshelf`, and if they are not found, it will use the default values
 - Run or debug the app (F5). By default, the app will:
   - try to get the server data folder from the registry key `HKEY_CURRENT_USER\SOFTWARE\Audiobookshelf\DataDir`

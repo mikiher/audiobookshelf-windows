@@ -447,6 +447,18 @@ namespace AudiobookshelfTray
                 _serverProcess.StartInfo.Environment[variable.Key] = variable.Value;
             }
 
+            // The tray does not choose CLIENT. Settings can set it. Otherwise the
+            // server default applies. A value already in the process environment
+            // is still passed through.
+            // The runtime is installed beside the executable. A REACT_CLIENT_PATH
+            // already in the environment, including the Settings box, overrides this path.
+            if (!EnvironmentContains(_serverProcess.StartInfo.Environment, "REACT_CLIENT_PATH"))
+            {
+                string reactClientPath = Path.Combine(serverBinDir, "client-react");
+                _serverProcess.StartInfo.Environment["REACT_CLIENT_PATH"] = reactClientPath;
+                _logger.Info("React client path: " + reactClientPath);
+            }
+
             if (environmentVariables.Count > 0)
             {
                 _logger.Info("Applying server environment variables: " +
@@ -787,6 +799,16 @@ namespace AudiobookshelfTray
                 else
                     _logger.Error($"Failed to set registry value {name} to {value}: {ex}");
             }
+        }
+
+        private static bool EnvironmentContains(IDictionary<string, string> environment, string name)
+        {
+            foreach (KeyValuePair<string, string> variable in environment)
+            {
+                if (string.Equals(variable.Key, name, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
 
         private static int EstimateMergedEnvironmentBlockSize(Dictionary<string, string> variables)

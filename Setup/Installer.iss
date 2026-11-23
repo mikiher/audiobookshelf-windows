@@ -46,8 +46,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 ; The executable embeds the Vue client. When a build also produced
-; dist\win\client-react, install it beside the executable. The server uses
-; that directory only when REACT_CLIENT_PATH points at it.
+; dist\win\client-react, install it beside the executable. The tray sets
+; REACT_CLIENT_PATH to that directory. The server serves it when CLIENT=react.
 #ifexist "..\..\audiobookshelf\dist\win\client-react\package.json"
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\client-react"
