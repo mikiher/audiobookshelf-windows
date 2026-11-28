@@ -45,13 +45,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
-; The executable embeds the Vue client. When a build also produced
-; dist\win\client-react, install it beside the executable. The tray sets
-; REACT_CLIENT_PATH to that directory. The server serves it when CLIENT=react.
-#ifexist "..\..\audiobookshelf\dist\win\client-react\package.json"
+; v2 builds ship the Vue client inside the executable. v3 builds also produce
+; dist\win\client-react. Always remove any existing client-react directory on
+; install/uninstall, and record BundledReactClient in the registry so the tray
+; only sets REACT_CLIENT_PATH for v3 installs (even if a file lock leaves
+; client-react behind on downgrade). A REACT_CLIENT_PATH line in Settings overrides it.
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\client-react"
-#endif
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\client-react"
 
 [Files]
 Source: "{#MyAppBinDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -74,6 +77,11 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: string; ValueName: "DataDir"; ValueData: "{code:GetDataDir}"; 
 Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: string; ValueName: "AppVersion"; ValueData: "{#MyAppVersion}"; Flags: uninsdeletevalue
+#ifexist "..\..\audiobookshelf\dist\win\client-react\package.json"
+Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: dword; ValueName: "BundledReactClient"; ValueData: "1"; Flags: uninsdeletevalue
+#else
+Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: dword; ValueName: "BundledReactClient"; ValueData: "0"; Flags: uninsdeletevalue
+#endif
 
 [Code]
 var

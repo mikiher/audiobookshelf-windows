@@ -1,4 +1,4 @@
-﻿using AudiobookshelfTray.Properties;
+using AudiobookshelfTray.Properties;
 using Microsoft.Win32;
 using NLog;
 using Octokit;
@@ -447,16 +447,20 @@ namespace AudiobookshelfTray
                 _serverProcess.StartInfo.Environment[variable.Key] = variable.Value;
             }
 
-            // The tray does not choose CLIENT. Settings can set it. Otherwise the
-            // server default applies. A value already in the process environment
-            // is still passed through.
-            // The runtime is installed beside the executable. A REACT_CLIENT_PATH
-            // already in the environment, including the Settings box, overrides this path.
-            if (!EnvironmentContains(_serverProcess.StartInfo.Environment, "REACT_CLIENT_PATH"))
+            // v3 installs the React runtime beside the executable and records
+            // BundledReactClient=1 in the registry; v2 installs set it to 0 so a
+            // leftover client-react directory cannot make v2 try to serve React.
+            // A REACT_CLIENT_PATH already in the environment, including the Settings
+            // box, overrides this path.
+            if (!EnvironmentContains(_serverProcess.StartInfo.Environment, "REACT_CLIENT_PATH") &&
+                GetRegistryValue("BundledReactClient", false))
             {
                 string reactClientPath = Path.Combine(serverBinDir, "client-react");
-                _serverProcess.StartInfo.Environment["REACT_CLIENT_PATH"] = reactClientPath;
-                _logger.Info("React client path: " + reactClientPath);
+                if (Directory.Exists(reactClientPath))
+                {
+                    _serverProcess.StartInfo.Environment["REACT_CLIENT_PATH"] = reactClientPath;
+                    _logger.Info("React client path: " + reactClientPath);
+                }
             }
 
             if (environmentVariables.Count > 0)

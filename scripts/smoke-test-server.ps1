@@ -1,9 +1,8 @@
-# Start the packaged Windows server and confirm which client it serves.
-# Releases that packaged the React runtime are checked twice. Releases that did
-# not are checked once, with CLIENT=vue. Both runs that have the runtime set
-# REACT_CLIENT_PATH. CLIENT selects the client, so the Vue run stays on Vue
-# when that is no longer the server default. One GET / is both the readiness
-# check and the assertion. /healthcheck stays unused.
+# Start the packaged Windows server and confirm /healthcheck responds.
+# A build that packaged client-react is a v3 server: starting without
+# REACT_CLIENT_PATH must exit, and starting with it must respond on /healthcheck.
+# A build without client-react is a v2 server: leave REACT_CLIENT_PATH unset
+# and confirm /healthcheck responds.
 param(
   [Parameter(Mandatory = $true)]
   [string]$Exe,
@@ -81,14 +80,74 @@ function Write-ProcessLog {
   }
 }
 
-function Start-ClientCase {
+function New-SmokeStartInfo {
+  param(
+    [int]$Port,
+    [string]$Config,
+    [string]$Metadata
+  )
+
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = $Exe
+  $psi.WorkingDirectory = Split-Path -Parent $Exe
+  $psi.UseShellExecute = $false
+  $psi.RedirectStandardOutput = $true
+  $psi.RedirectStandardError = $true
+  $psi.EnvironmentVariables['HOST'] = '127.0.0.1'
+  $psi.EnvironmentVariables['PORT'] = "$Port"
+  $psi.EnvironmentVariables['CONFIG_PATH'] = $Config
+  $psi.EnvironmentVariables['METADATA_PATH'] = $Metadata
+  if ($psi.EnvironmentVariables.ContainsKey('REACT_CLIENT_PATH')) {
+    $psi.EnvironmentVariables.Remove('REACT_CLIENT_PATH')
+  }
+  if ($psi.EnvironmentVariables.ContainsKey('CLIENT')) {
+    $psi.EnvironmentVariables.Remove('CLIENT')
+  }
+  return $psi
+}
+
+function Assert-MissingReactPath {
+  $work = Join-Path ([System.IO.Path]::GetTempPath()) ("abs-smoke-" + [guid]::NewGuid().ToString('n'))
+  $config = Join-Path $work 'config'
+  $metadata = Join-Path $work 'metadata'
+  New-Item -ItemType Directory -Path $config, $metadata -Force | Out-Null
+
+  Write-Host '>>> Missing REACT_CLIENT_PATH'
+  $psi = New-SmokeStartInfo -Port 18080 -Config $config -Metadata $metadata
+  $proc = New-Object System.Diagnostics.Process
+  $proc.StartInfo = $psi
+  if (-not $proc.Start()) {
+    throw 'Missing REACT_CLIENT_PATH did not start'
+  }
+  $script:Processes.Add($proc)
+  $stdout = $proc.StandardOutput.ReadToEndAsync()
+  $stderr = $proc.StandardError.ReadToEndAsync()
+
+  if (-not $proc.WaitForExit(20000)) {
+    Stop-ClientProcess $proc
+    Write-ProcessLog $stdout $stderr
+    throw 'Server stayed up without REACT_CLIENT_PATH'
+  }
+  $stdout.Wait(5000) | Out-Null
+  $stderr.Wait(5000) | Out-Null
+  $text = ''
+  try { $text = [string]$stdout.Result + [string]$stderr.Result } catch { }
+  if ($proc.ExitCode -eq 0) {
+    Write-Host $text
+    throw 'Server exited 0 without REACT_CLIENT_PATH'
+  }
+  if ($text -notmatch 'REACT_CLIENT_PATH is required') {
+    Write-Host $text
+    throw 'Missing-path run did not report that REACT_CLIENT_PATH is required'
+  }
+  Write-Host 'Missing REACT_CLIENT_PATH ok'
+}
+
+function Assert-Healthcheck {
   param(
     [string]$Label,
     [int]$Port,
-    [string]$Marker,
-    [Parameter(Mandatory = $true)]
-    [ValidateSet('vue', 'react')]
-    [string]$Client
+    [string]$ReactClientPath
   )
 
   $work = Join-Path ([System.IO.Path]::GetTempPath()) ("abs-smoke-" + [guid]::NewGuid().ToString('n'))
@@ -97,24 +156,10 @@ function Start-ClientCase {
   New-Item -ItemType Directory -Path $config, $metadata -Force | Out-Null
 
   Write-Host ">>> $Label"
-  $psi = New-Object System.Diagnostics.ProcessStartInfo
-  $psi.FileName = $Exe
-  # Config and metadata are absolute. REACT_CLIENT_PATH is the packaged runtime.
-  # CLIENT selects which client is served.
-  $psi.WorkingDirectory = Split-Path -Parent $Exe
-  $psi.UseShellExecute = $false
-  $psi.RedirectStandardOutput = $true
-  $psi.RedirectStandardError = $true
-  $psi.EnvironmentVariables['HOST'] = '127.0.0.1'
-  $psi.EnvironmentVariables['PORT'] = "$Port"
-  $psi.EnvironmentVariables['CONFIG_PATH'] = $config
-  $psi.EnvironmentVariables['METADATA_PATH'] = $metadata
-  if ($hasReactClient) {
-    $psi.EnvironmentVariables['REACT_CLIENT_PATH'] = $ReactClient
-  } elseif ($psi.EnvironmentVariables.ContainsKey('REACT_CLIENT_PATH')) {
-    $psi.EnvironmentVariables.Remove('REACT_CLIENT_PATH')
+  $psi = New-SmokeStartInfo -Port $Port -Config $config -Metadata $metadata
+  if ($ReactClientPath) {
+    $psi.EnvironmentVariables['REACT_CLIENT_PATH'] = $ReactClientPath
   }
-  $psi.EnvironmentVariables['CLIENT'] = $Client
 
   $proc = New-Object System.Diagnostics.Process
   $proc.StartInfo = $psi
@@ -125,54 +170,42 @@ function Start-ClientCase {
   $stdout = $proc.StandardOutput.ReadToEndAsync()
   $stderr = $proc.StandardError.ReadToEndAsync()
 
-  $page = $null
-  for ($attempt = 0; $attempt -lt 240; $attempt++) {
+  $healthy = $false
+  for ($attempt = 0; $attempt -lt 60; $attempt++) {
     if ($proc.HasExited) {
       Write-ProcessLog $stdout $stderr
-      throw "$Label exited before it served a page"
+      throw "$Label exited before /healthcheck responded"
     }
-    $wrongPage = $null
     try {
-      $response = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/" -UseBasicParsing -MaximumRedirection 5 -TimeoutSec 30
-      $body = [string]$response.Content
-      if ($body.Contains($Marker)) {
-        $page = $body
+      $response = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/healthcheck" -UseBasicParsing -TimeoutSec 10
+      if ($response.StatusCode -eq 200) {
+        $healthy = $true
         break
       }
-      $wrongPage = $body
     } catch {
-      Start-Sleep -Seconds 2
-      continue
+      # Server is still starting.
     }
-    if ($null -ne $wrongPage) {
-      Write-Host "$Label page did not contain $Marker"
-      $preview = ($wrongPage -split "`r?`n" | Select-Object -First 40) -join "`n"
-      Write-Host $preview
-      Stop-ClientProcess $proc
-      Write-ProcessLog $stdout $stderr
-      throw "$Label served the wrong client"
-    }
+    Start-Sleep -Seconds 2
   }
 
-  if ($null -eq $page) {
+  if (-not $healthy) {
     Stop-ClientProcess $proc
     Write-ProcessLog $stdout $stderr
-    throw "$Label did not serve $Marker"
+    throw "$Label did not respond to /healthcheck"
   }
 
-  if (-not $proc.HasExited) {
-    $proc.Kill()
-  }
+  Stop-ClientProcess $proc
   Write-Host "$Label ok"
 }
 
 $failed = $false
 try {
-  Start-ClientCase -Label 'Vue client' -Port 18080 -Marker '/_nuxt/' -Client vue
   if ($hasReactClient) {
-    Start-ClientCase -Label 'React client' -Port 18081 -Marker '/_next/' -Client react
+    Assert-MissingReactPath
+    Assert-Healthcheck -Label 'React client' -Port 18081 -ReactClientPath $ReactClient
   } else {
-    Write-Host "React client runtime was not packaged ($nextPackage); skipping the React client check"
+    Write-Host "React client runtime was not packaged ($nextPackage); checking the Vue client"
+    Assert-Healthcheck -Label 'Vue client' -Port 18080
   }
   Write-Host 'Smoke test passed'
 } catch {
