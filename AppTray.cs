@@ -450,14 +450,18 @@ namespace AudiobookshelfTray
             // v3 installs the React runtime beside the executable and records
             // BundledReactClient=1 in the registry; v2 installs set it to 0 so a
             // leftover client-react directory cannot make v2 try to serve React.
-            // A REACT_CLIENT_PATH already in the environment, including the Settings
-            // box, overrides this path.
-            if (!EnvironmentContains(_serverProcess.StartInfo.Environment, "REACT_CLIENT_PATH") &&
+            // A non-empty REACT_CLIENT_PATH already in the environment, including the
+            // Settings box, overrides this path. An empty one is ignored: the 2.39.0
+            // workaround (issue #66) told users to add REACT_CLIENT_PATH= to fall back
+            // to Vue, and v3 has no Vue client, so the server would refuse to start.
+            if (!EnvironmentHasValue(_serverProcess.StartInfo.Environment, "REACT_CLIENT_PATH") &&
                 GetRegistryValue("BundledReactClient", false))
             {
                 string reactClientPath = Path.Combine(serverBinDir, "client-react");
                 if (Directory.Exists(reactClientPath))
                 {
+                    if (EnvironmentContains(_serverProcess.StartInfo.Environment, "REACT_CLIENT_PATH"))
+                        _logger.Info("Ignoring empty REACT_CLIENT_PATH; using the bundled React client");
                     _serverProcess.StartInfo.Environment["REACT_CLIENT_PATH"] = reactClientPath;
                     _logger.Info("React client path: " + reactClientPath);
                 }
@@ -811,6 +815,16 @@ namespace AudiobookshelfTray
             {
                 if (string.Equals(variable.Key, name, StringComparison.OrdinalIgnoreCase))
                     return true;
+            }
+            return false;
+        }
+
+        private static bool EnvironmentHasValue(IDictionary<string, string> environment, string name)
+        {
+            foreach (KeyValuePair<string, string> variable in environment)
+            {
+                if (string.Equals(variable.Key, name, StringComparison.OrdinalIgnoreCase))
+                    return !string.IsNullOrWhiteSpace(variable.Value);
             }
             return false;
         }
