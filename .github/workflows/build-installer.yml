@@ -19,6 +19,10 @@ on:
         description: 'Audiobookshelf repository (owner/repo). Overrides AUDIOBOOKSHELF_REPOSITORY for this run.'
         required: false
 
+# The release is created with GITHUB_TOKEN; do not rely on the repo or org default.
+permissions:
+  contents: write
+
 jobs:
   build-windows:
     runs-on: windows-latest

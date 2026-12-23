@@ -3,6 +3,10 @@ name: Crete test release
 on:
   workflow_dispatch:
 
+# The release is created with GITHUB_TOKEN; do not rely on the repo or org default.
+permissions:
+  contents: write
+
 jobs:
   create-test-release:
     runs-on: ubuntu-latest
