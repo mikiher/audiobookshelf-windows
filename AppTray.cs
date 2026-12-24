@@ -21,7 +21,7 @@ namespace AudiobookshelfTray
         private readonly string _appName = "Audiobookshelf";
         private readonly string _serverFilename = "audiobookshelf.exe";
         private readonly string _trayAppName = "AudiobookshelfTray";
-        private readonly string _repoOwner = "mikiher";
+        private readonly string _repoOwner = "audiobookshelf";
         private readonly string _repoName = "audiobookshelf-windows";
         private readonly string _appVersion;
         private readonly System.Timers.Timer _dailyTimer = new();

@@ -19,9 +19,9 @@ namespace AudiobookshelfTray
             Text = String.Format("About {0}", AssemblyTitle);
             labelProductName.Text = AssemblyProduct;
             labelServerVersion.Text = String.Format("Server Version {0}", AssemblyServerVersion);
-            labelServerVersion.Click += (s, e) => System.Diagnostics.Process.Start("https://github.com/advplyr/audiobookshelf/releases/tag/" + AssemblyServerVersion);
+            labelServerVersion.Click += (s, e) => System.Diagnostics.Process.Start("https://github.com/audiobookshelf/audiobookshelf/releases/tag/" + AssemblyServerVersion);
             labelAppVersion.Text = String.Format("App Version {0}", AssemblyAppVersion);
-            labelAppVersion.Click += (s, e) => System.Diagnostics.Process.Start("https://github.com/mikiher/audiobookshelf-windows/releases/tag/" + AssemblyAppVersion);
+            labelAppVersion.Click += (s, e) => System.Diagnostics.Process.Start("https://github.com/audiobookshelf/audiobookshelf-windows/releases/tag/" + AssemblyAppVersion);
             labelURL.Text = "audiobookshelf.org";
             labelURL.Click += (s, e) => System.Diagnostics.Process.Start("https://www.audiobookshelf.org/");
             StartPosition = FormStartPosition.CenterScreen;

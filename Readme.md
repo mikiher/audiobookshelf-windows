@@ -1,6 +1,6 @@
 # audiobookshelf-windows
 
-Installs and manages the [audiobookshelf](https://github.com/advplyr/audiobookshelf) server on Windows.
+Installs and manages the [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf) server on Windows.
 
 It installs the latest released version of the server itself (pre-packaged as a Windows executable), and a tray app for managing it.
 The tray app runs in the background, and can be accessed by clicking the Audiobookshelf tray icon
@@ -28,11 +28,11 @@ You **do not** need to install Node.js, as the server executable is pre-packaged
 
 ## Installation
 
-Download the latest installer release from the [release page](https://github.com/mikiher/audiobookshelf-windows/releases/latest) and run it.
+Download the latest installer release from the [release page](https://github.com/audiobookshelf/audiobookshelf-windows/releases/latest) and run it.
 
 ## Caveats
 
-- It's not currently possible to migrate the server data from a previous Windows Docker installation to this one (see [this issue](https://github.com/mikiher/audiobookshelf-windows/issues/3))
+- It's not currently possible to migrate the server data from a previous Windows Docker installation to this one (see [this issue](https://github.com/audiobookshelf/audiobookshelf-windows/issues/3))
 
 ## Development
 
@@ -48,7 +48,7 @@ The installer was developed using [Inno Setup](https://jrsoftware.org/isinfo.php
 - Install [Node.js 24](https://nodejs.org/en/download/) (Must be version 24)
   - Optional: install [nvm-windows](https://github.com/coreybutler/nvm-windows#installation--upgrades) to manage multiple Node.js versions
 - Install Visual Studio Code
-- Clone the [audiobookshelf](https://github.com/advplyr/audiobookshelf.git) Github repository
+- Clone the [audiobookshelf](https://github.com/audiobookshelf/audiobookshelf.git) Github repository
 - Open the `audiobookshelf` folder in Visual Studio Code
 - Open the terminal (Ctrl+Shift+`)
 - Run `npm ci` to install the dependencies
@@ -67,7 +67,7 @@ The tray app can be built using either Visual Studio 2022 or Visual Studio Code.
 
 - Install [Visual Studio 2022 Community Edition](https://visualstudio.microsoft.com/downloads/)
 - Install the [.NET Desktop Development workload](https://learn.microsoft.com/en-us/visualstudio/install/install-visual-studio?view=vs-2022#step-4---choose-workloads)
-- Clone [this repository](https://github.com/mikiher/audiobookshelf-windows.git)
+- Clone [this repository](https://github.com/audiobookshelf/audiobookshelf-windows.git)
 - Open the `Audiobookshelf.sln` solution file in Visual Studio
 - Build the solution (F6) (you will find the executable in the `bin\x64\Release\net461` or `bin\x64\Debug\net461` folder, depending on the build configuration)
 
@@ -76,7 +76,7 @@ The tray app can be built using either Visual Studio 2022 or Visual Studio Code.
 - Install [Visual Studio Code](https://code.visualstudio.com/download)
 - Install the [C# Dev Kit](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csdevkit)
 - Install the latest [.NET SDK](https://dotnet.microsoft.com/en-us/download)
-- Clone [this repository](https://github.com/mikiher/audiobookshelf-windows.git)
+- Clone [this repository](https://github.com/audiobookshelf/audiobookshelf-windows.git)
 - Open the terminal (Ctrl+Shift+`)
 - Run `dotnet build -c Release` or `dotnet build` to build the solution (you will find the executable in the `bin\x64\Release\net461` or `bin\x64\Debug\net461` folder, depending on the build configuration)
 
@@ -97,7 +97,7 @@ You can run or debug the tray app directly from Visual Studio 2022 or Visual Stu
 - Install [Visual Studio Code](https://code.visualstudio.com/download)
 - Install [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Install the [Inno Setup extension](https://marketplace.visualstudio.com/items?itemName=Chouzz.vscode-innosetup) for Visual Studio Code
-- Clone [this repository](https://github.com/mikiher/audiobookshelf-windows.git)
+- Clone [this repository](https://github.com/audiobookshelf/audiobookshelf-windows.git)
 - Open `Setup\installer.iss` in Visual Studio Code
 - Change `#define MyAppBinDir` to the folder where the Audiobookshelf tray app executable and dlls are located
 - Change `#define ServerBinDir` to the folder where the Audiobookshelf server executable is located
