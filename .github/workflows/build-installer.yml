@@ -1,8 +1,7 @@
 name: Build Windows installer on Release of audiobookshelf
 
 # variable AUDIOBOOKSHELF_REPOSITORY — owner/repo of the server to build.
-#   Default advplyr/audiobookshelf. Set this when the server moves to the
-#   audiobookshelf organization. A manual run can override it with abs_repository.
+#   Default audiobookshelf/audiobookshelf. A manual run can override it with abs_repository.
 
 on:
   repository_dispatch:
@@ -27,7 +26,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     env:
-      AUDIOBOOKSHELF_REPOSITORY: ${{ inputs.abs_repository || vars.AUDIOBOOKSHELF_REPOSITORY || 'advplyr/audiobookshelf' }}
+      AUDIOBOOKSHELF_REPOSITORY: ${{ inputs.abs_repository || vars.AUDIOBOOKSHELF_REPOSITORY || 'audiobookshelf/audiobookshelf' }}
 
     steps:
       # 0. Setup steps

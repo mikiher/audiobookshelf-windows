@@ -1,7 +1,7 @@
 name: Get Latest Audiobookshelf Release
 
 # variable AUDIOBOOKSHELF_REPOSITORY — owner/repo of the server.
-#   Default advplyr/audiobookshelf.
+#   Default audiobookshelf/audiobookshelf.
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ jobs:
   get-latest-release:
     runs-on: ubuntu-latest
     env:
-      AUDIOBOOKSHELF_REPOSITORY: ${{ vars.AUDIOBOOKSHELF_REPOSITORY || 'advplyr/audiobookshelf' }}
+      AUDIOBOOKSHELF_REPOSITORY: ${{ vars.AUDIOBOOKSHELF_REPOSITORY || 'audiobookshelf/audiobookshelf' }}
     steps:
       - name: Get Latest Release
         id: get_latest_release
